@@ -10,7 +10,9 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]):not([data-mode=light]){--bg:#000;--fg:#fff;--mut:#7a7a7a;--line:#1e1e1e;--soft:#121212;--inv:#000;color-scheme:dark}}
 :root[data-theme=dark]:not([data-mode=light]),:root[data-mode=dark]{--bg:#000;--fg:#fff;--mut:#7a7a7a;--line:#1e1e1e;--soft:#121212;--inv:#000;color-scheme:dark}
 :root[data-mode=light]{color-scheme:light}
-html,body{height:100%}
+[hidden]{display:none!important}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:1px solid var(--fg);outline-offset:3px}
@@ -231,7 +233,7 @@ async function startSet(){
   count=0;armed=false;goalRung=got(key())>=S.goal;prRung=0;best0.v=bestSet();mode=S.mode;
   $('sNum').textContent='0';$('sPr').textContent='';$('sTime').textContent='0:00';sub();$('sDepth').style.width='0';
   $('ses').hidden=false;
-  try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
+  navigator.wakeLock?.request('screen').then(w=>wake=w,()=>{});
   if(mode==='cam'){
     $('sDepthW').style.visibility='visible';stat('Starting camera');
     try{await camOn()}catch(e){mode='tap';stat('Camera unavailable · nose tap')}
