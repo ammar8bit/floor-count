@@ -1,0 +1,323 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000"><meta name="apple-mobile-web-app-capable" content="yes"></head><body>
+<title>Floor Count</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one-screen app, three tabs, full-bleed session overlay. Pure white / pure black. */
+:root{--bg:#fff;--fg:#000;--mut:#8c8c8c;--line:#e8e8e8;--soft:#f2f2f2;--inv:#fff;
+--sans:"Geist",ui-sans-serif,-apple-system,"Helvetica Neue",Arial,sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]):not([data-mode=light]){--bg:#000;--fg:#fff;--mut:#7a7a7a;--line:#1e1e1e;--soft:#121212;--inv:#000;color-scheme:dark}}
+:root[data-theme=dark]:not([data-mode=light]),:root[data-mode=dark]{--bg:#000;--fg:#fff;--mut:#7a7a7a;--line:#1e1e1e;--soft:#121212;--inv:#000;color-scheme:dark}
+:root[data-mode=light]{color-scheme:light}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:1px solid var(--fg);outline-offset:3px}
+.app{height:100%;display:flex;flex-direction:column;max-width:520px;margin:0 auto}
+main{flex:1;overflow-y:auto;padding-block:20px 32px;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+section{display:flex;flex-direction:column;gap:28px}
+.num{font-variant-numeric:tabular-nums}
+.lab{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.mut{color:var(--mut)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+nav{display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+nav button{flex:1;padding:14px 0 12px;font-size:13px;color:var(--mut);font-weight:500}
+nav button[aria-current=true]{color:var(--fg)}
+
+/* Today */
+.ring{position:relative;width:min(72vw,280px);aspect-ratio:1;max-width:100%;margin:8px auto 0}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:1.5}
+.ring .tr{stroke:var(--line)}.ring .pr{stroke:var(--fg);stroke-linecap:round;transition:stroke-dashoffset .6s ease}
+.ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.big{font-size:clamp(64px,22vw,96px);font-weight:200;letter-spacing:-.04em;line-height:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line)}
+.stats div{padding:14px 0;display:flex;flex-direction:column;gap:2px;align-items:center}
+.stats div+div{border-left:1px solid var(--line)}
+.stats b{font-weight:400;font-size:20px}
+.go{width:100%;background:var(--fg);color:var(--inv);border-radius:14px;padding:18px;font-size:16px;font-weight:500}
+.seg{display:flex;background:var(--soft);border-radius:10px;padding:3px}
+.seg button{flex:1;padding:8px 0;border-radius:8px;font-size:13px;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--fg);box-shadow:0 0 0 1px var(--line)}
+.hint{font-size:13px;color:var(--mut);text-wrap:pretty}
+.link{font-size:13px;text-decoration:underline;text-underline-offset:3px;color:var(--mut)}
+.add{display:flex;gap:8px}
+.add input{flex:1;min-width:0;font:inherit;background:var(--soft);color:var(--fg);border:0;border-radius:10px;padding:10px 12px}
+.add button{padding:0 16px;border:1px solid var(--line);border-radius:10px}
+
+/* Log */
+.heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:3px}
+.heat i{aspect-ratio:1;border-radius:3px;background:var(--soft);position:relative}
+.heat i b{position:absolute;inset:0;border-radius:3px;background:var(--fg)}
+.heat i.t{box-shadow:0 0 0 1px var(--mut)}
+.bars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:120px}
+.bars div{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bars span{width:100%;background:var(--fg);border-radius:3px;min-height:2px}
+.bars span.z{background:var(--line)}
+.bars small{font-size:11px;color:var(--mut)}
+.list{display:flex;flex-direction:column}
+.list .row{padding:12px 0;border-bottom:1px solid var(--line)}
+.empty{color:var(--mut);font-size:14px;padding:12px 0}
+
+/* You */
+.lvl{font-size:clamp(36px,11vw,48px);font-weight:300;letter-spacing:-.03em;line-height:1.05;text-wrap:balance}
+.bar{height:2px;background:var(--line);border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;background:var(--fg)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0;border-top:1px solid var(--line)}
+.grid div{padding:14px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.grid div:nth-child(odd){padding-right:12px}.grid div:nth-child(even){padding-left:12px;border-left:1px solid var(--line)}
+.grid b{font-weight:400;font-size:22px}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:40px;height:40px;border:1px solid var(--line);border-radius:10px;font-size:18px}
+.step span{min-width:56px;text-align:center;font-size:20px}
+.ladder .row{padding:11px 0;border-bottom:1px solid var(--line);color:var(--mut)}
+.ladder .row.got{color:var(--fg)}.ladder .row.cur{font-weight:600}
+.danger{font-size:13px;color:var(--mut);padding:10px 0;text-align:left}
+
+/* Session */
+#ses{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column;justify-content:space-between;align-items:center;
+padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px);padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#ses .top{width:100%;display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;color:var(--mut)}
+#ses .mid{display:flex;flex-direction:column;align-items:center;gap:10px}
+#sNum{font-size:clamp(140px,48vw,240px);font-weight:200;letter-spacing:-.05em;line-height:.9;transition:transform .12s ease}
+#sNum.pop{transform:scale(1.04)}
+#sSub{font-size:14px;color:var(--mut);min-height:20px}
+#sPr{font-size:11px;letter-spacing:.12em;text-transform:uppercase;min-height:16px}
+.depth{width:min(56vw,220px);height:2px;background:var(--line);border-radius:2px;overflow:hidden}
+.depth i{display:block;height:100%;width:0;background:var(--fg);transition:width .08s linear}
+#sEnd{border:1px solid var(--line);border-radius:999px;padding:12px 36px;font-size:15px}
+#vid{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 72px);transform:translateX(-50%);background:var(--fg);color:var(--inv);font-size:13px;padding:9px 16px;border-radius:999px;z-index:30;transition:opacity .3s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="app">
+  <main id="main"></main>
+  <nav>
+    <button data-tab="today" aria-current="true">Today</button>
+    <button data-tab="log">Log</button>
+    <button data-tab="you">You</button>
+  </nav>
+</div>
+
+<div id="ses" hidden>
+  <div class="top"><span id="sTime">0:00</span><span id="sStat"></span></div>
+  <div class="mid">
+    <div id="sPr"></div>
+    <div id="sNum" class="num">0</div>
+    <div id="sSub"></div>
+    <div class="depth" id="sDepthW"><i id="sDepth"></i></div>
+  </div>
+  <button id="sEnd">Done</button>
+</div>
+<video id="vid" playsinline muted></video>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const K='floorcount.v1',MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+let S={goal:50,theme:'system',sound:true,mode:'cam',days:{},g:{},sets:[]};
+try{Object.assign(S,JSON.parse(localStorage.getItem(K))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const p2=n=>String(n).padStart(2,'0');
+const key=(d=new Date())=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const shift=(d,n)=>{d=new Date(d);d.setDate(d.getDate()+n);return d};
+const got=k=>S.days[k]||0, goalOf=k=>S.g[k]||S.goal, met=k=>got(k)>0&&got(k)>=goalOf(k);
+const total=()=>Object.values(S.days).reduce((a,b)=>a+b,0);
+const fmt=n=>n.toLocaleString('en-US');
+function streak(){let d=new Date(),n=0;if(!met(key(d)))d=shift(d,-1);while(met(key(d))){n++;d=shift(d,-1)}return n}
+function longest(){const ks=Object.keys(S.days).sort();if(!ks.length)return 0;let d=new Date(ks[0]+'T12:00'),end=new Date(),b=0,c=0;while(d<=end){met(key(d))?b=Math.max(b,++c):c=0;d=shift(d,1)}return b}
+const bestSet=()=>S.sets.reduce((a,s)=>Math.max(a,s.n),0);
+const bestDay=()=>Math.max(0,...Object.values(S.days));
+
+const LV=[[0,'Fresh Meat','Everyone walks in here'],[100,'Rookie','You know where the mats are'],[300,'Regular','Front desk knows your name'],[750,'Gym Rat','You live here now'],[1500,'Grinder','Rep after rep, no excuses'],[3000,'Swole','Sleeves are getting tight'],[6000,'Beast Mode','Chest day, every day'],[12000,'Iron Chest','Built like a plate stack'],[25000,'Mass Monster','People ask what you take'],[50000,'Olympian','Statues get carved of this'],[100000,'GOAT','Nothing left to prove']];
+function level(t=total()){let i=0;while(i<LV.length-1&&t>=LV[i+1][0])i++;return i}
+
+function applyTheme(){const r=document.documentElement;S.theme==='system'?r.removeAttribute('data-mode'):r.setAttribute('data-mode',S.theme)}
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>{e.style.opacity=0;setTimeout(()=>e.hidden=true,300)},1800)}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+/* ---------- views ---------- */
+let tab='today',addOpen=false,resetArm=false;
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));
+  $('main').innerHTML=tab==='today'?vToday():tab==='log'?vLog():vYou();
+  $('main').scrollTop=0;
+}
+function vToday(){
+  const n=got(key()),g=S.goal,C=2*Math.PI*96,f=Math.min(1,n/g),lv=LV[level()];
+  const d=new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+  return `<section>
+  <div class="row"><span class="lab">${d}</span><span class="lab">${esc(lv[1])}</span></div>
+  <div class="ring"><svg viewBox="0 0 200 200"><circle class="tr" cx="100" cy="100" r="96"/><circle class="pr" cx="100" cy="100" r="96" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}"/></svg>
+   <div class="c"><div class="big num">${n}</div><div class="mut num">${n>=g?'Goal hit':(g-n)+' to go'}</div></div></div>
+  <div class="stats num"><div><b>${streak()}</b><span class="lab">Streak</span></div><div><b>${g}</b><span class="lab">Goal</span></div><div><b>${fmt(total())}</b><span class="lab">Total</span></div></div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+   <button class="go" id="start">Start set</button>
+   <div class="seg" role="group" aria-label="Counting mode"><button data-mode="cam" aria-pressed="${S.mode==='cam'}">Face tracking</button><button data-mode="tap" aria-pressed="${S.mode==='tap'}">Nose tap</button></div>
+   <p class="hint">${S.mode==='cam'?'Lay the phone flat under your chest, screen up, and keep your face in view. Each time your face comes close and goes back up counts once.':'Lay the phone flat under your face. Touch the screen with your nose or chin at the bottom of every rep.'}</p>
+  </div>
+  ${addOpen?`<form class="add" id="addF"><input id="addN" type="number" inputmode="numeric" placeholder="Reps, e.g. 20 or -5" aria-label="Reps to add"><button>Add</button></form>`:`<button class="link" id="addO" style="align-self:flex-start">Add reps manually</button>`}
+  </section>`;
+}
+function vLog(){
+  const W=17,t=new Date(),start=shift(t,-(W-1)*7-t.getDay());let cells='';
+  for(let d=new Date(start);d<=t;d=shift(d,1)){const k=key(d),n=got(k),o=n?Math.min(1,.18+.82*n/goalOf(k)):0;cells+=`<i class="${k===key()?'t':''}" title="${k}: ${n}">${n?`<b style="opacity:${met(k)?1:o*.7}"></b>`:''}</i>`}
+  const wk=[...Array(7)].map((_,i)=>shift(t,i-6)),mx=Math.max(S.goal,...wk.map(d=>got(key(d))));
+  const bars=wk.map(d=>{const n=got(key(d));return `<div><small class="num">${n||''}</small><span class="${n?'':'z'}" style="height:${n?Math.max(3,n/mx*100):2}%"></span><small>${d.toLocaleDateString('en-US',{weekday:'narrow'})}</small></div>`}).join('');
+  const week=wk.reduce((a,d)=>a+got(key(d)),0),mo=Object.entries(S.days).filter(([k])=>k.slice(0,7)===key().slice(0,7)).reduce((a,[,v])=>a+v,0);
+  const sets=S.sets.slice(-25).reverse().map(s=>{const d=new Date(s.t);return `<div class="row"><span>${d.toLocaleDateString('en-US',{month:'short',day:'numeric'})} <span class="mut">${d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</span></span><span class="num"><span class="mut">${Math.floor(s.s/60)}:${p2(s.s%60)}${s.m==='tap'?' · tap':''}&nbsp;&nbsp;</span>${s.n}</span></div>`}).join('');
+  return `<section>
+  <div class="stats num"><div><b>${fmt(week)}</b><span class="lab">7 days</span></div><div><b>${fmt(mo)}</b><span class="lab">This month</span></div><div><b>${S.sets.length}</b><span class="lab">Sets</span></div></div>
+  <div style="display:flex;flex-direction:column;gap:12px"><div class="row"><span class="lab">Last 7 days</span><span class="lab">Goal ${S.goal}</span></div><div class="bars">${bars}</div></div>
+  <div style="display:flex;flex-direction:column;gap:12px"><div class="row"><span class="lab">17 weeks</span><span class="lab">Solid = goal met</span></div><div class="heat">${cells}</div></div>
+  <div><div class="lab" style="padding-bottom:4px">Sets</div><div class="list">${sets||'<div class="empty">No sets yet. Your first one shows up here.</div>'}</div></div>
+  </section>`;
+}
+function vYou(){
+  const t=total(),i=level(t),L=LV[i],N=LV[i+1],pr=N?(t-L[0])/(N[0]-L[0]):1;
+  const days=Object.values(S.days).filter(v=>v>0).length;
+  const lad=LV.map((l,j)=>`<div class="row ${t>=l[0]?'got':''} ${j===i?'cur':''}"><span>${esc(l[1])}<span class="mut" style="font-weight:400"> · ${esc(l[2])}</span></span><span class="num">${fmt(l[0])}</span></div>`).join('');
+  return `<section>
+  <div style="display:flex;flex-direction:column;gap:10px">
+   <span class="lab">Level ${i+1} of ${LV.length}</span>
+   <div class="lvl">${esc(L[1])}</div>
+   <div class="bar"><i style="width:${pr*100}%"></i></div>
+   <div class="row mut num" style="font-size:13px"><span>${fmt(t)} lifetime</span><span>${N?fmt(N[0]-t)+' to '+esc(N[1]):'Max level'}</span></div>
+  </div>
+  <div class="grid num">
+   <div><span class="lab">Best set</span><b>${bestSet()}</b></div><div><span class="lab">Best day</span><b>${bestDay()}</b></div>
+   <div><span class="lab">Current streak</span><b>${streak()}</b></div><div><span class="lab">Longest streak</span><b>${longest()}</b></div>
+   <div><span class="lab">Active days</span><b>${days}</b></div><div><span class="lab">Avg per active day</span><b>${days?Math.round(t/days):0}</b></div>
+  </div>
+  <div class="row" style="align-items:center"><div><div>Daily goal</div><div class="hint">Streak counts days you hit it</div></div>
+   <div class="step"><button id="gm" aria-label="Lower goal">−</button><span class="num">${S.goal}</span><button id="gp" aria-label="Raise goal">+</button></div></div>
+  <div style="display:flex;flex-direction:column;gap:10px"><span class="lab">Appearance</span>
+   <div class="seg" role="group" aria-label="Theme">${['system','light','dark'].map(m=>`<button data-theme-set="${m}" aria-pressed="${S.theme===m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div></div>
+  <div class="row" style="align-items:center"><span>Rep sound and buzz</span><div class="seg" style="width:120px"><button data-snd="1" aria-pressed="${S.sound}">On</button><button data-snd="0" aria-pressed="${!S.sound}">Off</button></div></div>
+  <div><div class="lab" style="padding-bottom:4px">Ranks</div><div class="ladder">${lad}</div></div>
+  <button class="danger" id="reset">${resetArm?'Tap again to erase everything':'Reset all data'}</button>
+  </section>`;
+}
+
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;resetArm=false;render()}};
+$('main').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='start')return startSet();
+  if(b.dataset.mode){S.mode=b.dataset.mode;save();return render()}
+  if(b.id==='addO'){addOpen=true;render();return $('addN').focus()}
+  if(b.id==='gm'||b.id==='gp'){S.goal=Math.max(5,Math.min(1000,S.goal+(b.id==='gp'?5:-5)));save();return render()}
+  if(b.dataset.themeSet){S.theme=b.dataset.themeSet;save();applyTheme();return render()}
+  if(b.dataset.snd){S.sound=b.dataset.snd==='1';save();return render()}
+  if(b.id==='reset'){if(!resetArm){resetArm=true;return render()}S.days={};S.g={};S.sets=[];save();resetArm=false;toast('All data erased');return render()}
+});
+$('main').addEventListener('submit',e=>{e.preventDefault();const v=parseInt($('addN').value,10);if(!v)return;const k=key();S.days[k]=Math.max(0,got(k)+v);S.g[k]=S.goal;save();addOpen=false;toast(v>0?`Added ${v}`:`Removed ${-v}`);render()});
+
+/* ---------- session ---------- */
+let ac,count=0,armed=false,mode,t0,timer,wake,stream,det,raf,lastTap=0,goalRung,prRung,T;
+const best0={v:0};
+function beep(f=880,d=.06){if(!S.sound||!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+const stat=t=>$('sStat').textContent=t;
+const sub=()=>{const left=S.goal-got(key())-count;$('sSub').textContent=left>0?left+' to goal':'Goal hit'};
+let lastRepAt=0;
+function rep(){
+  count++;lastRepAt=Date.now();const e=$('sNum');e.textContent=count;e.classList.add('pop');setTimeout(()=>e.classList.remove('pop'),120);
+  beep();if(S.sound&&navigator.vibrate)navigator.vibrate(18);sub();
+  if(!goalRung&&got(key())+count>=S.goal){goalRung=1;setTimeout(()=>beep(1320,.12),90)}
+  if(!prRung&&best0.v>0&&count>best0.v){prRung=1;$('sPr').textContent='New PR'}
+}
+async function startSet(){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+  count=0;armed=false;goalRung=got(key())>=S.goal;prRung=0;best0.v=bestSet();mode=S.mode;
+  $('sNum').textContent='0';$('sPr').textContent='';$('sTime').textContent='0:00';sub();$('sDepth').style.width='0';
+  $('ses').hidden=false;
+  try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
+  if(mode==='cam'){
+    $('sDepthW').style.visibility='visible';stat('Starting camera');
+    try{await camOn()}catch(e){mode='tap';stat('Camera unavailable · nose tap')}
+  }
+  if(mode==='tap'){$('sDepthW').style.visibility='hidden';if(!$('sStat').textContent.includes('unavailable'))stat('Nose tap')}
+  for(const n of [3,2,1]){if($('ses').hidden)return;$('sNum').textContent=n;beep(660,.05);await new Promise(r=>setTimeout(r,800))}
+  if($('ses').hidden)return;
+  $('sNum').textContent='0';armed=true;t0=Date.now();beep(990,.1);
+  timer=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('sTime').textContent=Math.floor(s/60)+':'+p2(s%60)},500);
+}
+async function camOn(){
+  if(!navigator.mediaDevices?.getUserMedia)throw 0;
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+  const v=$('vid');v.srcObject=stream;await v.play();
+  if(!det){stat('Loading tracker');
+    const m=await import(MP+'/vision_bundle.mjs'),fs=await m.FilesetResolver.forVisionTasks(MP+'/wasm');
+    const opt=dl=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',delegate:dl},runningMode:'VIDEO',minDetectionConfidence:.5});
+    try{det=await m.FaceDetector.createFromOptions(fs,opt('GPU'))}catch(e){det=await m.FaceDetector.createFromOptions(fs,opt('CPU'))}
+  }
+  T=makeCounter();stat('Find your face');loop();
+}
+let lastTs=0;const cv=document.createElement('canvas'),cx=cv.getContext('2d');
+function loop(){
+  const v=$('vid');let now=performance.now();if(now<=lastTs)now=lastTs+1;lastTs=now;
+  if(v.readyState>=2&&v.videoWidth){
+    if(cv.width!==v.videoWidth){cv.width=v.videoWidth;cv.height=v.videoHeight}
+    cx.drawImage(v,0,0); // a canvas frame is read reliably on every browser; a raw <video> was not
+    const ds=det.detectForVideo(cv,now).detections;
+    if(ds.length){const b=ds.reduce((a,c)=>c.boundingBox.width>a.boundingBox.width?c:a).boundingBox;track(b.width/v.videoWidth,now)}else track(null,now);
+  }
+  raf=requestAnimationFrame(loop);
+}
+function track(s,now){
+  const r=T.feed(s,now,armed);
+  $('sDepth').style.width=(r.good?r.p*100:0)+'%';
+  stat(s==null?(T.st==='down'?'Down':'No face'):armed?(T.st==='down'?'Down':'Tracking'):'Face found');
+  if(r.rep)rep();
+}
+/*CTR*/
+/* Proximity from face size (box width / frame width). Adaptive top/bottom bounds,
+   hysteresis between 62% and 30% of the range, and a refractory time = one count per rep. */
+function makeCounter(){
+  const T={v:0,raw:0,lo:0,hi:0,st:'up',last:0,downAt:0,miss:0,weak:false,t:0};
+  T.feed=(s,now,armed)=>{
+    if(s==null){ // at the bottom the face fills or leaves the frame
+      const R=T.hi-T.lo;if(!T.miss)T.miss=now;
+      if(armed&&T.lo>0&&T.hi/T.lo>1.3&&T.st==='up'){
+        if((T.raw-T.lo)/R>.35){T.st='down';T.downAt=now;T.weak=false}      // last sighting was already low
+        else if(now-T.miss>150){T.st='down';T.downAt=now;T.weak=true}     // vanished fast: maybe a quick drop
+      }
+      return {p:T.st==='down'?1:0,good:false,rep:false};
+    }
+    // a "maybe" bottom that lasted over 2 s was the face leaving the frame, not a rep
+    if(T.miss&&T.st==='down'&&T.weak&&now-T.downAt>2000)T.st='up';
+    T.miss=0;
+    const a=T.t?1-Math.exp(-(now-T.t)/36):1;T.t=now; // time-based smoothing, same feel at 10-60 fps
+    T.raw=s;T.v=T.v?T.v+(s-T.v)*a:s;
+    if(!T.lo)T.lo=T.hi=T.v;
+    T.lo=T.v<T.lo?T.v:T.lo+(T.v-T.lo)*.004;
+    T.hi=T.v>T.hi?T.v:T.hi-(T.hi-T.v)*.004;
+    const R=T.hi-T.lo,good=T.hi/T.lo>1.3,p=R?(T.v-T.lo)/R:0;let rep=false;
+    if(armed){
+      if(T.st==='up'){if(good&&p>.62){T.st='down';T.downAt=now}}
+      else if(p<.3&&now-T.downAt>180&&now-T.last>550){T.st='up';T.last=now;rep=true}
+    }
+    return {p,good,rep};
+  };
+  return T;
+}
+/*END*/
+$('ses').addEventListener('pointerdown',e=>{
+  if(e.target.id==='sEnd'||mode!=='tap'||!armed)return;
+  const n=performance.now();if(n-lastTap<380)return;lastTap=n;rep();
+});
+$('sEnd').onclick=()=>{
+  armed=false;clearInterval(timer);cancelAnimationFrame(raf);
+  if(mode==='cam'&&count&&Date.now()-lastRepAt<1000)count--; // reaching for Done looks like a rep
+  stream?.getTracks().forEach(t=>t.stop());stream=null;try{wake?.release()}catch(e){}
+  $('ses').hidden=true;$('sStat').textContent='';
+  if(count>0){const k=key();S.days[k]=got(k)+count;S.g[k]=S.goal;S.sets.push({t:Date.now(),n:count,s:Math.round((Date.now()-t0)/1000),m:mode});save();
+    toast(count>best0.v&&best0.v?`New PR · ${count} reps`:`Saved ${count} reps`)}
+  tab='today';render();
+};
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&!$('ses').hidden){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}});
+
+applyTheme();render();
+</script>
+
+</body></html>
