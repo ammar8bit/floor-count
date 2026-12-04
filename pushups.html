@@ -116,18 +116,28 @@ padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:calc(env(sa
 
 <script>
 const K='floorcount.v1',MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-let S={goal:50,theme:'system',sound:true,mode:'cam',days:{},g:{},sets:[]};
+let S={goal:50,theme:'system',sound:true,mode:'cam',days:{},g:{},sets:[],keep:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(K))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 const p2=n=>String(n).padStart(2,'0');
-const key=(d=new Date())=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const DAY_START=5; // app day runs 5am to 5am
+const day=()=>new Date(Date.now()-DAY_START*36e5);
+const key=(d=day())=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 const shift=(d,n)=>{d=new Date(d);d.setDate(d.getDate()+n);return d};
-const got=k=>S.days[k]||0, goalOf=k=>S.g[k]||S.goal, met=k=>got(k)>0&&got(k)>=goalOf(k);
+const got=k=>S.days[k]||0, goalOf=k=>S.g[k]||S.goal, met=k=>!!S.keep[k]||got(k)>0&&got(k)>=goalOf(k);
 const total=()=>Object.values(S.days).reduce((a,b)=>a+b,0);
 const fmt=n=>n.toLocaleString('en-US');
-function streak(){let d=new Date(),n=0;if(!met(key(d)))d=shift(d,-1);while(met(key(d))){n++;d=shift(d,-1)}return n}
-function longest(){const ks=Object.keys(S.days).sort();if(!ks.length)return 0;let d=new Date(ks[0]+'T12:00'),end=new Date(),b=0,c=0;while(d<=end){met(key(d))?b=Math.max(b,++c):c=0;d=shift(d,1)}return b}
+function streak(){let d=day(),n=0;if(!met(key(d)))d=shift(d,-1);while(met(key(d))){n++;d=shift(d,-1)}return n}
+function longest(){const ks=Object.keys(S.days).sort();if(!ks.length)return 0;let d=new Date(ks[0]+'T12:00'),end=day(),b=0,c=0;while(d<=end){met(key(d))?b=Math.max(b,++c):c=0;d=shift(d,1)}return b}
+if(!S.ds5){for(const st of S.sets){const t=new Date(st.t);if(t.getHours()>=DAY_START)continue;
+  const a=key(t),b=key(new Date(st.t-DAY_START*36e5)),m=Math.min(st.n,got(a));if(!m)continue;
+  S.days[a]=got(a)-m;S.days[b]=got(b)+m;if(!S.g[b]&&S.g[a])S.g[b]=S.g[a];if(!S.days[a]){delete S.days[a];delete S.g[a]}}
+  S.ds5=1;save()}
+// one-time: count every day from your first logged day up to yesterday toward the streak
+if(!S.bf1){const ks=Object.keys(S.days).sort();if(ks.length){const y=key(shift(day(),-1));
+  for(let d=new Date(ks[0]+'T12:00');key(d)<=y;d=shift(d,1)){const k=key(d);if(!met(k))S.keep[k]=1}
+  S.bf1=1;save()}}
 const bestSet=()=>S.sets.reduce((a,s)=>Math.max(a,s.n),0);
 const bestDay=()=>Math.max(0,...Object.values(S.days));
 
@@ -147,7 +157,7 @@ function render(){
 }
 function vToday(){
   const n=got(key()),g=S.goal,C=2*Math.PI*96,f=Math.min(1,n/g),lv=LV[level()];
-  const d=new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+  const d=day().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
   return `<section>
   <div class="row"><span class="lab">${d}</span><span class="lab">${esc(lv[1])}</span></div>
   <div class="ring"><svg viewBox="0 0 200 200"><circle class="tr" cx="100" cy="100" r="96"/><circle class="pr" cx="100" cy="100" r="96" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}"/></svg>
@@ -162,8 +172,8 @@ function vToday(){
   </section>`;
 }
 function vLog(){
-  const W=17,t=new Date(),start=shift(t,-(W-1)*7-t.getDay());let cells='';
-  for(let d=new Date(start);d<=t;d=shift(d,1)){const k=key(d),n=got(k),o=n?Math.min(1,.18+.82*n/goalOf(k)):0;cells+=`<i class="${k===key()?'t':''}" title="${k}: ${n}">${n?`<b style="opacity:${met(k)?1:o*.7}"></b>`:''}</i>`}
+  const W=17,t=day(),start=shift(t,-(W-1)*7-t.getDay());let cells='';
+  for(let d=new Date(start);d<=t;d=shift(d,1)){const k=key(d),n=got(k),o=n?Math.min(1,.18+.82*n/goalOf(k)):0;cells+=`<i class="${k===key()?'t':''}" title="${k}: ${n}">${n||met(k)?`<b style="opacity:${met(k)?1:o*.7}"></b>`:''}</i>`}
   const wk=[...Array(7)].map((_,i)=>shift(t,i-6)),mx=Math.max(S.goal,...wk.map(d=>got(key(d))));
   const bars=wk.map(d=>{const n=got(key(d));return `<div><small class="num">${n||''}</small><span class="${n?'':'z'}" style="height:${n?Math.max(3,n/mx*100):2}%"></span><small>${d.toLocaleDateString('en-US',{weekday:'narrow'})}</small></div>`}).join('');
   const week=wk.reduce((a,d)=>a+got(key(d)),0),mo=Object.entries(S.days).filter(([k])=>k.slice(0,7)===key().slice(0,7)).reduce((a,[,v])=>a+v,0);
@@ -191,7 +201,7 @@ function vYou(){
    <div><span class="lab">Current streak</span><b>${streak()}</b></div><div><span class="lab">Longest streak</span><b>${longest()}</b></div>
    <div><span class="lab">Active days</span><b>${days}</b></div><div><span class="lab">Avg per active day</span><b>${days?Math.round(t/days):0}</b></div>
   </div>
-  <div class="row" style="align-items:center"><div><div>Daily goal</div><div class="hint">Streak counts days you hit it</div></div>
+  <div class="row" style="align-items:center"><div><div>Daily goal</div><div class="hint">Streak counts days you hit it (day starts 5am)</div></div>
    <div class="step"><button id="gm" aria-label="Lower goal">−</button><span class="num">${S.goal}</span><button id="gp" aria-label="Raise goal">+</button></div></div>
   <div style="display:flex;flex-direction:column;gap:10px"><span class="lab">Appearance</span>
    <div class="seg" role="group" aria-label="Theme">${['system','light','dark'].map(m=>`<button data-theme-set="${m}" aria-pressed="${S.theme===m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div></div>
@@ -210,7 +220,7 @@ $('main').addEventListener('click',e=>{
   if(b.id==='gm'||b.id==='gp'){S.goal=Math.max(5,Math.min(1000,S.goal+(b.id==='gp'?5:-5)));save();return render()}
   if(b.dataset.themeSet){S.theme=b.dataset.themeSet;save();applyTheme();return render()}
   if(b.dataset.snd){S.sound=b.dataset.snd==='1';save();return render()}
-  if(b.id==='reset'){if(!resetArm){resetArm=true;return render()}S.days={};S.g={};S.sets=[];save();resetArm=false;toast('All data erased');return render()}
+  if(b.id==='reset'){if(!resetArm){resetArm=true;return render()}S.days={};S.g={};S.sets=[];S.keep={};save();resetArm=false;toast('All data erased');return render()}
 });
 $('main').addEventListener('submit',e=>{e.preventDefault();const v=parseInt($('addN').value,10);if(!v)return;const k=key();S.days[k]=Math.max(0,got(k)+v);S.g[k]=S.goal;save();addOpen=false;toast(v>0?`Added ${v}`:`Removed ${-v}`);render()});
 
