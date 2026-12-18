@@ -703,10 +703,11 @@ function closeSession(){
 }
 
 /* ---------- update check ----------
-   Home screen apps on iPhone can keep showing an old copy of this page. When the app opens or
-   comes back, it fetches the live page fresh and reloads onto it if the version changed. It never
-   reloads during a set, and saved data lives in local storage, so nothing is lost. */
-const APPV='2026-12-19.2'; // change with every release
+   Home screen apps on iPhone keep a saved copy of this page, which makes them open instantly.
+   The app only checks for a new version on its own when it has not been opened for a day or more;
+   otherwise You > Check for update does it on demand. It never reloads during a set, and saved
+   data lives in local storage, so nothing is lost. */
+const APPV='2026-12-19.3'; // change with every release
 let updBusy=false;
 async function checkUpdate(manual){
   if(updBusy||!/^https?:$/.test(location.protocol)||!$('ses').hidden||(!manual&&!$('sheet').hidden))return;updBusy=true;
@@ -722,9 +723,11 @@ async function checkUpdate(manual){
   finally{updBusy=false}
 }
 addEventListener('resize',()=>{if(!$('ses').hidden&&PM.w){pmSize();pmCrisp()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden?Y.dirty:true)sync();if(!document.hidden)checkUpdate()});
+const OK_='floorcount.open'; // when the app was last open
+function opened(){let last=0;try{last=+localStorage.getItem(OK_)||0;localStorage.setItem(OK_,Date.now())}catch(e){}if(last&&Date.now()-last>=864e5)setTimeout(checkUpdate,800)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden?Y.dirty:true)sync();if(document.hidden){try{localStorage.setItem(OK_,Date.now())}catch(e){}}else opened()});
 addEventListener('online',()=>sync());
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&!$('ses').hidden){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}});
 
-applyTheme();render(true);sync();setTimeout(checkUpdate,1500);
+applyTheme();render(true);sync();opened();
 </script>
