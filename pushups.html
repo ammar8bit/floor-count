@@ -434,6 +434,7 @@ function vYou(){
    <p class="hint" style="margin:0">This code is your backup. Keep it somewhere safe, like Notes. Enter it on a new phone to bring your history back.</p>
    ${linkOpen?`<form class="add" id="yLinkF"><input id="yLinkN" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Sync code" aria-label="Sync code from another device"><button>Link</button></form>`:`<button class="link" id="yLinkO" style="align-self:flex-start">Use a code from another device</button>`}
   </div>
+  <div class="row" style="align-items:center"><div><div>App version</div><div class="hint num">${APPV}</div></div><button class="link" id="upd">Check for update</button></div>
   <div><div class="lab" style="padding-bottom:4px">Ranks</div><div class="ladder">${lad}</div></div>
   <button class="danger" id="reset">${resetArm?'Tap again to erase everything':'Reset all data'}</button>
   </section>`;
@@ -460,6 +461,7 @@ $('main').addEventListener('click',e=>{
   if(b.dataset.themeSet){S.theme=b.dataset.themeSet;save();applyTheme();return render()}
   if(b.dataset.snd){S.sound=b.dataset.snd==='1';save();return render()}
   if(b.dataset.gr){S.graph=b.dataset.gr==='1';save();return render()}
+  if(b.id==='upd')return checkUpdate(true);
   if(b.id==='ySync')return sync();
   if(b.id==='yCopy'){const c=showCode(Y.key);(navigator.clipboard?.writeText(c)||Promise.reject()).then(()=>toast('Sync code copied'),()=>toast(c));return}
   if(b.id==='yLinkO'){linkOpen=true;render();return $('yLinkN').focus()}
@@ -704,16 +706,20 @@ function closeSession(){
    Home screen apps on iPhone can keep showing an old copy of this page. When the app opens or
    comes back, it fetches the live page fresh and reloads onto it if the version changed. It never
    reloads during a set, and saved data lives in local storage, so nothing is lost. */
-const APPV='2026-12-19.1'; // change with every release
+const APPV='2026-12-19.2'; // change with every release
 let updBusy=false;
-async function checkUpdate(){
-  if(updBusy||!/^https?:$/.test(location.protocol)||!$('ses').hidden||!$('sheet').hidden)return;updBusy=true;
-  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+async function checkUpdate(manual){
+  if(updBusy||!/^https?:$/.test(location.protocol)||!$('ses').hidden||(!manual&&!$('sheet').hidden))return;updBusy=true;
+  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
     const v=(await r.text()).match(/const APPV='([^']+)'/)?.[1];
-    if(!v||v===APPV||sessionStorage.getItem('fc.upd')===v||!$('ses').hidden)return;
-    sessionStorage.setItem('fc.upd',v); // one try per version, so a slow cache can never loop
-    keepLocal();location.replace(location.pathname+'?v='+encodeURIComponent(v));
-  }catch(e){}finally{updBusy=false}
+    if(!v||v===APPV){if(manual)toast('You are on the newest version');return}
+    if(!manual&&sessionStorage.getItem('fc.upd')===v)return; // one automatic try per version, so a slow cache can never loop
+    if(!$('ses').hidden)return;
+    sessionStorage.setItem('fc.upd',v);keepLocal();
+    if(manual){toast('Updating');if(Y.dirty)await Promise.race([sync(),new Promise(r=>setTimeout(r,3000))])} // save to the cloud first
+    location.replace(location.pathname+'?v='+encodeURIComponent(v));
+  }catch(e){if(manual)toast(navigator.onLine===false?'You are offline, try again later':'Could not check for an update')}
+  finally{updBusy=false}
 }
 addEventListener('resize',()=>{if(!$('ses').hidden&&PM.w){pmSize();pmCrisp()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden?Y.dirty:true)sync();if(!document.hidden)checkUpdate()});
