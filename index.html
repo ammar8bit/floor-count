@@ -700,12 +700,28 @@ function closeSession(){
   const L=ladder();if(W&&L>W.lad0&&L<=ORDER.length)setTimeout(()=>{toast(`Progression: ${TY[ORDER[L-1]].n} cleared${L<ORDER.length?', '+TY[ORDER[L]].n+' is next':''}`);burst(innerWidth/2,innerHeight*.4,30)},2400);
   tab='today';render(true);
 }
+
+/* ---------- update check ----------
+   Home screen apps on iPhone can keep showing an old copy of this page. When the app opens or
+   comes back, it fetches the live page fresh and reloads onto it if the version changed. It never
+   reloads during a set, and saved data lives in local storage, so nothing is lost. */
+const APPV='2026-12-19.1'; // change with every release
+let updBusy=false;
+async function checkUpdate(){
+  if(updBusy||!/^https?:$/.test(location.protocol)||!$('ses').hidden||!$('sheet').hidden)return;updBusy=true;
+  try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const v=(await r.text()).match(/const APPV='([^']+)'/)?.[1];
+    if(!v||v===APPV||sessionStorage.getItem('fc.upd')===v||!$('ses').hidden)return;
+    sessionStorage.setItem('fc.upd',v); // one try per version, so a slow cache can never loop
+    keepLocal();location.replace(location.pathname+'?v='+encodeURIComponent(v));
+  }catch(e){}finally{updBusy=false}
+}
 addEventListener('resize',()=>{if(!$('ses').hidden&&PM.w){pmSize();pmCrisp()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden?Y.dirty:true)sync()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden?Y.dirty:true)sync();if(!document.hidden)checkUpdate()});
 addEventListener('online',()=>sync());
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&!$('ses').hidden){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}});
 
-applyTheme();render(true);sync();
+applyTheme();render(true);sync();setTimeout(checkUpdate,1500);
 </script>
 
 </body></html>
