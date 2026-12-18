@@ -1,6 +1,6 @@
 # Floor Count
 
-Pushup counter that uses your front camera to count reps. Lay the phone flat under your chest and start a set. Includes a daily goal, streaks, history and gym-rank levels. Everything stays on your device.
+Pushup counter that uses your front camera to count reps. Lay the phone flat under your chest and start a set, a workout (sets, target reps and a rest timer that progresses when you hit every set) or a weekly max test. Eight pushup types with line drawings, a progression ladder, per-type stats, a daily goal, streaks and gym-rank levels.
 
 Live: https://ammar8bit.github.io/floor-count/
 
