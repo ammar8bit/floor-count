@@ -226,6 +226,9 @@ const TY={
  archer:{n:'Archer',w:1.8,c:'Lower onto one arm, the other stays straight. Each side is one rep.'},
  clap:{n:'Clap',w:1.6,c:'Push hard enough to clap before you land.'},
  rows:{n:'Table row',w:1,np:1,c:'Lie under a sturdy table, grip the edge and pull your chest up to it.'}}; // np: not a pushup, kept out of the daily count
+const MU={"incline": ["Lower chest, triceps", "front shoulders"], "std": ["Chest, triceps", "front shoulders, core"], "wide": ["Chest", "front shoulders"], "diamond": ["Triceps", "inner chest, front shoulders"], "decline": ["Upper chest, front shoulders", "triceps, core"], "pike": ["Shoulders, triceps", "upper chest, upper back"], "archer": ["Chest, triceps [one side at a time]", "shoulders, core"], "clap": ["Chest, triceps [explosive power]", "front shoulders, core"], "rows": ["Upper back, biceps", "rear shoulders, forearms"]}; // main muscles, then helpers
+const mus=k=>MU[k]?MU[k][0]+' · also '+MU[k][1]:'';
+const musS=k=>MU[k]?'Works '+MU[k][0].toLowerCase()+'. Also '+MU[k][1]+'.':'';
 const ORDER=['incline','std','wide','diamond','decline','pike','archer','clap'];
 const LAD={incline:20,std:20,wide:20,diamond:15,decline:15,pike:12,archer:8,clap:10}; // best set that clears each step
 const ART={
@@ -382,7 +385,7 @@ function vToday(){
    <p class="hint" style="margin:0">Hit every set and next time asks for ${P.reps+1}. Miss one and it stays at ${P.reps}.</p>
    <button class="go" id="startW">Start workout</button>`
   :S.view==='ub'?`
-   <div class="list">${UB.map((st,i)=>st.opt&&!S.ubRows?'':`<div class="row" style="align-items:center">${art(st.k,'sm')}<span style="flex:1">${st.warm?'Warm-up':esc(TY[st.k].n)}</span><span class="num mut">${st.sets} × ${esc(ubTarget(Object.assign({},st,{lo:st.lo!=null?st.lo+(st.warm||st.fail?0:ubOff(i)):null,hi:st.hi!=null?st.hi+(st.warm||st.fail?0:ubOff(i)):null})).replace(' reps',''))}</span></div>`).join('')}</div>
+   <div class="list">${UB.map((st,i)=>st.opt&&!S.ubRows?'':`<div class="row" style="align-items:center">${art(st.k,'sm')}<span style="flex:1;display:flex;flex-direction:column">${st.warm?'Warm-up':esc(TY[st.k].n)}<span class="hint">${st.warm?'Gets chest, shoulders and triceps ready':esc(mus(st.k))}</span></span><span class="num mut">${st.sets} × ${esc(ubTarget(Object.assign({},st,{lo:st.lo!=null?st.lo+(st.warm||st.fail?0:ubOff(i)):null,hi:st.hi!=null?st.hi+(st.warm||st.fail?0:ubOff(i)):null})).replace(' reps',''))}</span></div>`).join('')}</div>
    <div class="row" style="align-items:center"><div><div>Add table rows</div><div class="hint">Back and biceps, counted by hand</div></div><div class="seg" style="width:120px"><button data-ubr="1" aria-pressed="${!!S.ubRows}">On</button><button data-ubr="0" aria-pressed="${!S.ubRows}">Off</button></div></div>
    <p class="hint" style="margin:0">Shoulders, chest and triceps. 2:00 rest between sets, about ${ubMinutes()} minutes. Hit the top of every range and the next session adds 2 reps.</p>
    <button class="go" id="startU">Start routine</button>`
@@ -395,7 +398,7 @@ function vToday(){
   <div class="ring"><svg viewBox="0 0 200 200"><circle class="tr" cx="100" cy="100" r="96"/><circle class="pr" cx="100" cy="100" r="96" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}"/></svg>
    <div class="c"><div class="big num">${cu('today',n)}</div><div class="mut num">${n>=g?'Goal hit':(g-n)+' to go'}</div></div></div>
   <div class="stats num"><div><b>${streak()}</b><span class="lab">Streak</span></div><div><b>${g}</b><span class="lab">Goal</span></div><div><b>${cu('total',total())}</b><span class="lab">Total</span></div></div>
-  <button class="type" id="typeO">${art(S.type)}<span class="tx"><b>${esc(t.n)} pushups</b><span>${esc(t.c)}</span></span><span class="lab">Change</span></button>
+  <button class="type" id="typeO">${art(S.type)}<span class="tx"><b>${esc(t.n)} pushups</b><span>${esc(t.c)}</span><span style="color:var(--fg)">${esc(mus(S.type))}</span></span><span class="lab">Change</span></button>
   <div style="display:flex;flex-direction:column;gap:12px">
    <div class="seg" role="group" aria-label="What to do"><button data-view="set" aria-pressed="${S.view==='set'}">Set</button><button data-view="work" aria-pressed="${S.view==='work'}">Workout</button><button data-view="ub" aria-pressed="${S.view==='ub'}">Routine</button><button data-view="max" aria-pressed="${S.view==='max'}">Max${maxDue()?' ·':''}</button></div>
    ${body}
@@ -408,7 +411,7 @@ function vToday(){
 function vSheet(){
   const L=ladder();
   return `<div class="in"><div class="row" style="align-items:center;padding-bottom:6px"><span class="lab">Pushup type</span><button class="link" data-sh="close">Close</button></div>
-  ${ORDER.map((k,i)=>{const b=bestOf(k);return `<button class="type" data-pick="${k}" aria-pressed="${S.type===k}">${art(k)}<span class="tx"><b>${esc(TY[k].n)}${i===L?' · next on your ladder':''}</b><span>${esc(TY[k].c)}</span><span class="num">${b?`Best set ${b} · ${fmt(volOf(k))} total`:'Not tried yet'}</span></span></button>`}).join('')}</div>`;
+  ${ORDER.map((k,i)=>{const b=bestOf(k);return `<button class="type" data-pick="${k}" aria-pressed="${S.type===k}">${art(k)}<span class="tx"><b>${esc(TY[k].n)}${i===L?' · next on your ladder':''}</b><span>${esc(TY[k].c)}</span><span style="color:var(--fg)">${esc(mus(k))}</span><span class="num">${b?`Best set ${b} · ${fmt(volOf(k))} total`:'Not tried yet'}</span></span></button>`}).join('')}</div>`;
 }
 function vLog(){
   const W=17,t=day(),start=shift(t,-(W-1)*7-t.getDay());let cells='';
@@ -585,7 +588,7 @@ async function runSet(){
   if(W.kind==='ub'){const it=W.items[W.i];W.k=it.k;W.best0=W.bests[it.k]||0;if(it.man)return manualSet(it)}
   const my=++tok;phase='count';$('sCount').hidden=false;$('sPanel').hidden=true;$('sEnd').hidden=false;
   count=0;armed=false;lastRepAt=0;PM.gap=0;goalRung=got(key())>=S.goal;prRung=0;
-  const it=W.kind==='ub'?W.items[W.i]:null;$('sCue').textContent=it?it.c+(it.fail?'':' Target '+ubTarget(it)+'.'):'';
+  const it=W.kind==='ub'?W.items[W.i]:null;$('sCue').textContent=(it?it.c+(it.fail?'':' Target '+ubTarget(it)+'.')+' ':'')+musS(it?it.k:W.k);
   $('sLab').textContent=it?(it.warm?'Warm-up · '+TY[it.k].n:`${TY[it.k].n} · set ${it.j+1} of ${it.sets}`):W.kind==='work'?`Set ${W.i+1} of ${W.plan.sets} · target ${W.plan.reps}`:W.kind==='max'?'Max test · '+TY[W.k].n:TY[W.k].n+' pushups';
   $('sPr').textContent='';$('sTime').textContent='0:00';sub();$('sDepth').style.width='0';
   if(mode==='cam')T=makeCounter();
@@ -711,7 +714,7 @@ function rest(){
    <div class="acts"><button class="go" data-act="skip">Skip rest</button><button class="link" data-act="pause" id="rPause">Pause</button><button class="link" data-act="end">End workout</button></div>`);
   phase='rest';clearInterval(restT);restT=setInterval(draw,100);
 }
-const upNext=it=>it?`<div class="type" style="cursor:default">${art(it.k)}<span class="tx"><span class="lab">Up next</span><b>${esc(ubName(it))}${it.warm?'':' · set '+(it.j+1)+' of '+it.sets}</b><span>${esc(it.c)} ${esc(ubTarget(it))}.</span></span></div>`:'';
+const upNext=it=>it?`<div class="type" style="cursor:default">${art(it.k)}<span class="tx"><span class="lab">Up next</span><b>${esc(ubName(it))}${it.warm?'':' · set '+(it.j+1)+' of '+it.sets}</b><span>${esc(it.c)} ${esc(ubTarget(it))}.</span><span style="color:var(--fg)">${esc(mus(it.k))}</span></span></div>`:'';
 function ubNext(){
   const it=W.items[W.i];
   if(W.i+1>=W.items.length)return ubSummary();
@@ -722,7 +725,7 @@ function ubNext(){
 function manualSet(it){
   W.man=it.lo||10;
   showPanel(`<div class="lab">${esc(ubName(it))} · set ${it.j+1} of ${it.sets}</div>${art(it.k)}
-   <p class="hint" style="margin:0;text-align:center">${esc(it.c)} Target ${esc(ubTarget(it))}. Do the set, then enter your reps.</p>
+   <p class="hint" style="margin:0;text-align:center">${esc(it.c)} Target ${esc(ubTarget(it))}. Do the set, then enter your reps.<br>${esc(musS(it.k))}</p>
    <div class="step lg"><button data-man="-1" aria-label="One rep less">−</button><span class="num" id="manN">${W.man}</span><button data-man="1" aria-label="One rep more">+</button></div>
    <div class="acts"><button class="go" data-act="mansave">Save set</button><button class="link" data-act="manskip">Skip this set</button></div>`)}
 function ubSummary(){
@@ -784,7 +787,7 @@ function closeSession(){
    The app only checks for a new version on its own when it has not been opened for a day or more;
    otherwise You > Check for update does it on demand. It never reloads during a set, and saved
    data lives in local storage, so nothing is lost. */
-const APPV='2026-12-20.1'; // change with every release
+const APPV='2026-12-21.1'; // change with every release
 let updBusy=false;
 async function checkUpdate(manual){
   if(updBusy||!/^https?:$/.test(location.protocol)||!$('ses').hidden||(!manual&&!$('sheet').hidden))return;updBusy=true;
